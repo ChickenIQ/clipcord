@@ -12,27 +12,56 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public class Bot {
-    private final static String ENV_VAR = "BOT_TOKENS";
-    private final static String ENV_VAR_PING = "BOT_PING";
-    private final static String ENV_SEPARATOR = ",";
-    private static int PING_THRESHOLD = 2000;
+    private final static String ENV_VAR_TOKEN = "BOT_TOKENS";
+    private final static String ENV_VAR_TOKEN_SEPARATOR = ",";
+    private final static String ENV_VAR_CHANNEL = "BOT_CHANNEL";
+    private final static String ENV_VAR_WORD = "BOT_WORD";
+    private final static String ENV_VAR_CLIP_LEN = "BOT_CLIP_LEN";
+    private final static String ENV_VAR_THR_LEN = "BOT_THR_LEN";
+    private final static String ENV_VAR_AFT_LEN = "BOT_AFT_LEN";
+    private final static String ENV_VAR_MAX_VOLUME = "BOT_MAX_VOLUME";
 
     private static boolean isAnyBotIn(VoiceChannel vc, List<Long> bots) {
         return vc.getMembers().stream().anyMatch(u -> bots.contains(u.getIdLong()));
     }
 
+    private static Integer parseInt(final String var) {
+        final String parser = System.getenv(var);
+        if (parser == null) return null;
+        if (!parser.isEmpty()) return Integer.parseInt(parser);
+        throw new IllegalArgumentException("Invalid value for ENV: " + var);
+    }
+
     static void main(String[] args) {
+        int CLIP_LEN = 60 + 30, THR_LEN = 3, AFT_LEN = 20, MAX_VOLUME = 8_000;
+        String outChannel = null, activationWord = null;
+
         try {
-            if (args.length == 0) args = System.getenv(ENV_VAR).split(ENV_SEPARATOR);
-            String pingParser = System.getenv(ENV_VAR_PING);
-            if (pingParser != null && !pingParser.isBlank()) PING_THRESHOLD = Integer.parseInt(pingParser);
+            if (args.length == 0) args = System.getenv(ENV_VAR_TOKEN).split(ENV_VAR_TOKEN_SEPARATOR);
+            outChannel = System.getenv(ENV_VAR_CHANNEL);
+            if (outChannel == null || outChannel.isEmpty()) throw new IllegalArgumentException("Invalid value for ENV: " + ENV_VAR_CHANNEL);
+            activationWord = System.getenv(ENV_VAR_WORD);
+            if (activationWord == null || activationWord.isEmpty()) throw new IllegalArgumentException("Invalid value for ENV: " + ENV_VAR_WORD);
+            Integer parser;
+
+            parser = parseInt(ENV_VAR_CLIP_LEN);
+            if (parser != null) CLIP_LEN = parser;
+
+            parser = parseInt(ENV_VAR_THR_LEN);
+            if (parser != null) THR_LEN = parser;
+
+            parser = parseInt(ENV_VAR_AFT_LEN);
+            if (parser != null) AFT_LEN = parser;
+
+            parser = parseInt(ENV_VAR_MAX_VOLUME);
+            if (parser != null) MAX_VOLUME = parser;
         } catch (Exception ignored) {
             System.err.println("Usage: java -jar voicefix.jar [token1] [token2] ...");
+            System.err.println("Required env: " + ENV_VAR_CHANNEL + ", " + ENV_VAR_WORD);
             System.exit(1);
         }
-        final HashMap<Long, Long> channelPings = new HashMap<>();
         final LinkedList<BotInstance> bots = new LinkedList<>();
-        for (String token : args) bots.push(new BotInstance(token, channelPings, PING_THRESHOLD));
+        for (String token : args) bots.push(new BotInstance(token, CLIP_LEN, THR_LEN, AFT_LEN, MAX_VOLUME, outChannel, activationWord));
 
         @SuppressWarnings("resource") final ScheduledExecutorService executor = Executors.newScheduledThreadPool(1);
         executor.scheduleAtFixedRate(() -> {
@@ -43,7 +72,7 @@ public class Bot {
                         final List<VoiceChannel> channels = g.getVoiceChannels().stream()
                                 .filter(vc -> vc.getMembers().size() > 1)
                                 .filter(vc -> !isAnyBotIn(vc, botIds))
-                                .sorted(Comparator.comparingInt(vc -> vc.getMembers().size()))
+                                .sorted(Comparator.comparingInt(vc -> -vc.getMembers().size()))
                                 .limit(available.size()).toList();
                         for (int i = 0; i < channels.size(); i++) available.get(i).joinChannel(channels.get(i));
                     })

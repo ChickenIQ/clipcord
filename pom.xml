@@ -119,5 +119,10 @@
             <version>0.1.8</version>
             <scope>compile</scope>
         </dependency>
+        <dependency>
+            <groupId>de.sciss</groupId>
+            <artifactId>jump3r</artifactId>
+            <version>1.0.5</version>
+        </dependency>
     </dependencies>
 </project>

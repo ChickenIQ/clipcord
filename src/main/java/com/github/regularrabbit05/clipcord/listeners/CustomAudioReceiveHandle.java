@@ -1,0 +1,102 @@
+package com.github.regularrabbit05.clipcord.listeners;
+
+import com.github.regularrabbit05.clipcord.BotInstance;
+import com.github.regularrabbit05.clipcord.types.AudioAnalyzer;
+import com.github.regularrabbit05.clipcord.types.AudioRingBuffer;
+import com.github.regularrabbit05.clipcord.types.MP3Encoder;
+import net.dv8tion.jda.api.audio.AudioReceiveHandler;
+import net.dv8tion.jda.api.audio.CombinedAudio;
+import net.dv8tion.jda.api.utils.FileUpload;
+import okhttp3.MediaType;
+import org.jetbrains.annotations.NotNull;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.time.Duration;
+
+public class CustomAudioReceiveHandle implements AudioReceiveHandler {
+    static private final int AUDIO_SAMPLE_RATE = 48000;
+    static private final int AUDIO_SAMPLE_BYTES = 2;
+    static private final int AUDIO_SAMPLE_CHANNELS = 2;
+
+    private final long vcId;
+    private final BotInstance parent;
+    private final int thrLen;
+    private final int aftLen;
+    private final AudioAnalyzer analyzer;
+    private final AudioRingBuffer buffer;
+    private final MP3Encoder encoder;
+
+    private boolean recording;
+
+    public CustomAudioReceiveHandle(BotInstance botInstance, final long vcId, final int clipLen, final int thrLen, final int aftLen, final int maxVolume) {
+        this.vcId = vcId;
+        this.parent = botInstance;
+        this.thrLen = thrLen;
+        this.aftLen = aftLen;
+        this.analyzer = new AudioAnalyzer(maxVolume, AUDIO_SAMPLE_CHANNELS, AUDIO_SAMPLE_BYTES, AUDIO_SAMPLE_RATE);
+        this.buffer = new AudioRingBuffer(clipLen * analyzer.getByteRate());
+        this.encoder = new MP3Encoder(AUDIO_SAMPLE_CHANNELS, AUDIO_SAMPLE_BYTES, AUDIO_SAMPLE_RATE, true, 128);
+
+        this.recording = false;
+
+        LoggerFactory.getLogger(this.getClass()).info("Created listener for channel {}", vcId);
+    }
+
+    @Override
+    public boolean canReceiveCombined() {
+        return true;
+    }
+
+    @Override
+    public void handleCombinedAudio(@NotNull CombinedAudio combinedAudio) {
+        final byte[] frame = combinedAudio.getAudioData(1.0);
+        final boolean overrun = buffer.push(frame);
+
+        if (recording) {
+            if (overrun) {
+                final byte [] samples = analyzer.trimSilence(buffer.getBuffer());
+                buffer.flush();
+                recording = false;
+                LoggerFactory.getLogger(this.getClass()).info("Received combined audio receiver {} finished recording", vcId);
+                try {
+                    final MediaType parser = MediaType.parse("audio/mpeg");
+                    assert parser != null;
+                    final byte [] file = encoder.encode(samples);
+                    //noinspection resource
+                    FileUpload fileUpload = FileUpload.fromData(file, "clip.mp3");
+                    final FileUpload upload = fileUpload.asVoiceMessage(
+                            parser,
+                            analyzer.generateWaveform(samples),
+                            Duration.ofSeconds(analyzer.seconds(samples))
+                    );
+                    parent.sendRecordedAudio(upload);
+                } catch (IOException e) {
+                    LoggerFactory.getLogger(this.getClass()).error("Encoding error for channel {}", vcId, e);
+                }
+            }
+        } else {
+            final byte [] samples = buffer.getBytes(thrLen * analyzer.getByteRate());
+            if (analyzer.measure(samples)) {
+                recording = true;
+                buffer.align(aftLen * analyzer.getByteRate());
+                LoggerFactory.getLogger(this.getClass()).info("Combined audio receiver {} over the last {} seconds exceeded threshold", vcId, thrLen);
+            }
+        }
+    }
+
+    @SuppressWarnings("removal")
+    @Override
+    protected void finalize() throws Throwable {
+        LoggerFactory.getLogger(this.getClass()).info("Destroyed listener for channel {}", vcId);
+        super.finalize();
+    }
+
+    public void startRecording() {
+        if (!recording) {
+            recording = true;
+            buffer.align(aftLen * analyzer.getByteRate());
+            LoggerFactory.getLogger(this.getClass()).info("Manual audio recording requested for {}", vcId);
+        }
+    }
+}

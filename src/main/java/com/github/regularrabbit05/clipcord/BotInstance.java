@@ -1,8 +1,8 @@
-package com.github.regularrabbit05.voicefix;
+package com.github.regularrabbit05.clipcord;
 
 import club.minnced.discord.jdave.interop.JDaveSessionFactory;
-import com.github.regularrabbit05.voicefix.listeners.CustomConnectionListener;
-import com.github.regularrabbit05.voicefix.listeners.EventListener;
+import com.github.regularrabbit05.clipcord.listeners.CustomConnectionListener;
+import com.github.regularrabbit05.clipcord.listeners.EventListener;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.OnlineStatus;

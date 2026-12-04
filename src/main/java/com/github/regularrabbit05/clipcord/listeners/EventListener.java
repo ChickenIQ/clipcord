@@ -1,6 +1,6 @@
-package com.github.regularrabbit05.voicefix.listeners;
+package com.github.regularrabbit05.clipcord.listeners;
 
-import com.github.regularrabbit05.voicefix.BotInstance;
+import com.github.regularrabbit05.clipcord.BotInstance;
 import net.dv8tion.jda.api.entities.channel.unions.AudioChannelUnion;
 import net.dv8tion.jda.api.events.guild.voice.GuildVoiceUpdateEvent;
 import net.dv8tion.jda.api.events.session.ReadyEvent;

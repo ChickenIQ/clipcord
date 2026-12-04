@@ -1,6 +1,6 @@
-package com.github.regularrabbit05.voicefix.listeners;
+package com.github.regularrabbit05.clipcord.listeners;
 
-import com.github.regularrabbit05.voicefix.BotInstance;
+import com.github.regularrabbit05.clipcord.BotInstance;
 import net.dv8tion.jda.api.audio.hooks.ListenerProxy;
 
 public class CustomConnectionListener extends ListenerProxy {

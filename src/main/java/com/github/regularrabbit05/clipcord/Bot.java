@@ -1,4 +1,4 @@
-package com.github.regularrabbit05.voicefix;
+package com.github.regularrabbit05.clipcord;
 
 import net.dv8tion.jda.api.entities.channel.concrete.VoiceChannel;
 import org.slf4j.LoggerFactory;

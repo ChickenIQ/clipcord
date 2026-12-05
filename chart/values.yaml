@@ -1,0 +1,53 @@
+image:
+  repository: ghcr.io/regularrabbit05/clipcord
+  pullPolicy: ""
+  tag: ""
+
+auth:
+  existingSecret: ""
+  existingSecretKey: BOT_TOKENS
+
+app:
+  # Required
+  channel: ""
+  word: ""
+
+  # Optional
+  maxVolume: ""
+  clipLen: ""
+  thrLen: ""
+  aftLen: ""
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 192Mi
+  limits:
+    memory: 512Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsGroup: 65532
+  runAsUser: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+fullnameOverride: ""
+nameOverride: ""
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+podAnnotations: {}
+podLabels: {}
+
+extraEnvFrom: []
+extraEnv: []
